@@ -81,24 +81,25 @@ function readEvidence(input,acceptance,sha,mode){
  check(['PASS','FAIL','BLOCKED'].includes(input.verdict),'invalid verdict');
  return {actor:input.actor,sha,summary:input.summary,checks:input.checks,verdict:input.verdict,at:now()};
 }
-export function main(argv,root=process.cwd()){
+export function main(argv,root=process.cwd(),{runtimeAuthority=false,input,log=console.log}={}){
  const [cmd='help',arg,extra]=argv;
  const home=path.join(root,'.forge'), runtime=path.join(root,'.forge-runtime');
  const file=path.join(runtime,'state.json'), lock=path.join(runtime,'lock');
+ if(!['help','doctor','validate','status','resume'].includes(cmd)&&fs.existsSync(path.join(runtime,'runner.json'))&&!runtimeAuthority)die('managed run: use runner commands; manual state mutations are disabled');
  const policies=json(path.join(path.dirname(fileURLToPath(import.meta.url)),'core/policies.json'));
- if(cmd==='help'){console.log('doctor | validate | init | status | resume | claim <input.json> | handoff <input.json> | gate <input.json> | finish <input.json> | block <input.json> | retry <input.json>');return;}
+ if(cmd==='help'){log('doctor | validate | init | status | resume | claim <input.json> | handoff <input.json> | gate <input.json> | finish <input.json> | block <input.json> | retry <input.json>');return;}
  const config=json(path.join(home,'project.json')),plan=json(path.join(home,'plan.json')),map=validate(plan,config,policies);
  const signature=projectSignature(config,plan,policies);
  if(cmd==='validate'||cmd==='doctor'){
   git(root,['cat-file','-e',config.baseSha+'^{commit}']);
-  console.log(JSON.stringify({status:'PASS',project:config.project,tasks:map.size,profile:config.profile,baseSha:config.baseSha,note:'static plan + Git baseline; not a build or sandbox check'}));return;
+  log(JSON.stringify({status:'PASS',project:config.project,tasks:map.size,profile:config.profile,baseSha:config.baseSha,note:'static plan + Git baseline; not a build or sandbox check'}));return;
  }
  const read=()=>{const s=json(file);check(s.signature===signature,'plan/config changed: preserve state and explicitly start a new run');return s;};
  const eligible=s=>plan.tasks.filter(t=>s.tasks[t.id].status==='pending'&&t.dependsOn.every(d=>s.tasks[d].status==='done')).map(t=>t.id);
  if(cmd==='status'||cmd==='resume'){
   const s=read(); const drift=[];
   for(const [k,t] of Object.entries(s.tasks)){if(['dev_ready','approved','done'].includes(t.status)){try{verifyHead(root,t)}catch(e){drift.push({task:k,reason:e.message});}}}
-  console.log(JSON.stringify({...s,eligible:eligible(s),drift,elapsedMinutes:Math.round((Date.now()-Date.parse(s.startedAt))/60000)},null,2));return;
+  log(JSON.stringify({...s,eligible:eligible(s),drift,elapsedMinutes:Math.round((Date.now()-Date.parse(s.startedAt))/60000)},null,2));return;
  }
  fs.mkdirSync(runtime,{recursive:true});
  try{fs.mkdirSync(lock)}catch(e){die('runtime locked; inspect owner/process and recover manually: '+lock);}
@@ -113,7 +114,7 @@ export function main(argv,root=process.cwd()){
   }else{
    s=read();
    check(arg&&extra===undefined,'expected one input JSON file');
-   const x=json(path.resolve(root,arg)),t=map.get(x.task);check(t,'unknown task');
+   const x=input??json(path.resolve(root,arg)),t=map.get(x.task);check(t,'unknown task');
    const st=s.tasks[t.id];check(id(x.actor),'invalid actor');
    const coordinator=()=>check(x.actor===config.operator||x.actor===config.coordinator,'coordinator/operator required');
    if(cmd==='claim'){
@@ -163,7 +164,7 @@ export function main(argv,root=process.cwd()){
    s.events.push({at:now(),command:cmd,task:t.id,actor:x.actor,snapshot:structuredClone(st)});
   }
   const temp=file+'.'+process.pid+'.tmp';fs.writeFileSync(temp,JSON.stringify(s,null,2)+'\n',{flag:'wx'});fs.renameSync(temp,file);
-  console.log(JSON.stringify({status:'PASS',command:cmd,eligible:eligible(s)}));
+  log(JSON.stringify({status:'PASS',command:cmd,eligible:eligible(s)}));
  }finally{fs.rmSync(lock,{recursive:true,force:true});}
 }
 if(isMain(import.meta.url)){

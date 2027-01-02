@@ -53,3 +53,6 @@ Servidor MCP local e somente leitura, status compacto, brief por tarefa e skills
 
 ### macOS Intel e Apple Silicon
 Veja [Forge Squad no macOS](MACOS.md) para preparação do MacBook, instalação de Node nativo e validação da CLI/MCP. A matriz CI verifica as duas arquiteturas.
+
+## Runtime Session First
+Consulte [RUNTIME.md](RUNTIME.md): execução local autorizada, sessões isoladas, estado JSON, worktrees e gates independentes. MCP somente leitura; piloto live e Octo ainda não validados.

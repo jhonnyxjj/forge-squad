@@ -58,3 +58,6 @@ Stage 2+ requires design and incremental PRs rather than combining privileged ex
 
 ## Gate multiplataforma (adicionado antes do runtime)
 Antes de habilitar execução de agentes, manter CI em Windows/Linux x64 e macOS Intel/Apple Silicon nativos, Node 22/24. Validar instalação, Git/worktrees, CLI e MCP stdio; cada driver futuro deve ter smoke separado no macOS Intel e respeitar versões suportadas dos engines/Docker. Ver [guia macOS](MACOS.md). Testes da fundação não provam o executor live.
+
+## Decisão — Session First / Local First
+Runtime local com JSON, sem banco obrigatório, um único escritor, autorização por manifesto, sessões isoladas por tarefa/papel, subagentes desabilitados no fluxo padrão, worktrees e gates independentes, limites ajustáveis de concorrência. Veja [RUNTIME.md](RUNTIME.md). Checkpoints completos podem retomar; dispatch incerto bloqueia sem duplicar chamadas. Driver Codex opcional implementado com fixture de protocolo; Octo, Claude e medição live ainda são gates separados.

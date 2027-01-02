@@ -7,9 +7,9 @@
 **Structured AI-native engineering. From a requirement to a verified delivery.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-CE9A63.svg?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0--preview.1-CE9A63.svg?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.3.0--preview.2-CE9A63.svg?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-64748B.svg?style=flat-square)](package.json)
-[![Local tests](https://img.shields.io/badge/local%20tests-15%2F15-22734D.svg?style=flat-square)](VALIDATION.md)
+[![Local tests](https://img.shields.io/badge/local%20tests-23%2F23-22734D.svg?style=flat-square)](VALIDATION.md)
 
 [Quick start](#quick-start) · [Architecture](#how-it-works) · [Commands](#commands) · [Português](docs/README.pt-BR.md)
 
@@ -23,7 +23,7 @@ It is built around Git, Node.js and auditable rules — without a required datab
 
 ## 0.3 preview — staged MCP foundation
 
-This branch adds an **official SDK, read-only MCP server**, compact paginated status and scoped briefs, focused engineering/context skills and CI. It does not launch agents, authorize writes or claim token savings. See [MCP setup](docs/MCP.md), [research and milestone plan](docs/ROADMAP-0.3.md), and `npm run bench:context` for a synthetic byte-size comparison. Keep existing project-local installs and state; do not overwrite to upgrade.
+This branch adds an **official SDK, read-only MCP server**, compact paginated status and scoped briefs, focused engineering/context skills and CI. The MCP does not launch agents or authorize writes. The optional local runtime adds explicitly authorized sessions, isolated worktrees and independent gates; see [runtime setup and limitations](docs/RUNTIME.md). No live model or token savings claim. See [MCP setup](docs/MCP.md), [research and milestone plan](docs/ROADMAP-0.3.md), and `npm run bench:context` for a synthetic byte-size comparison. Keep existing project-local installs and state; do not overwrite to upgrade.
 
 ## Why ForgeSquad?
 

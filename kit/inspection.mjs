@@ -72,6 +72,11 @@ export function projectSummary(directory,{offset=0,limit=15}={}){
  const root=trustedProject(directory),data=load(root),facts=runFacts(root,data);
  const page=facts.entries.slice(offset,offset+limit).map(({task,record})=>({id:task.id,owner:task.owner,status:record.status,attempts:record.attempts,ready:facts.ready({task,record}),drift:facts.drift.has(task.id)}));
  const summary={project:data.config.project,plan:data.plan.id,profile:data.config.profile,initialized:Boolean(data.s),total:facts.entries.length,counts:facts.counts,elapsedMinutes:facts.elapsedMinutes,timeLimitMinutes:data.config.maxElapsedMinutes,wip:{active:facts.busy.length,max:facts.capacity},readyCount:facts.entries.filter(facts.ready).length,driftCount:facts.drift.size,offset,nextOffset:offset+limit<facts.entries.length?offset+limit:null,tasks:page,note:'Ready means plan/record eligibility only, not a live process, worktree or authorization check.'};
+ const runner=safeJson(root,['.forge-runtime','runner.json'],MAX_STATE_BYTES,true);
+ if(runner){
+  requireOk(runner.version===1&&runner.signature===projectSignature(data.config,data.plan,data.policies)&&['preparing','running','paused','integrating','complete','blocked'].includes(runner.status)&&Number.isSafeInteger(runner.calls)&&runner.calls>=0&&Number.isSafeInteger(runner.totalTokens)&&runner.totalTokens>=0&&typeof runner.unknown==='boolean','Invalid managed runner state');
+  summary.runner={status:runner.status,calls:runner.calls,totalTokens:runner.totalTokens,usageUnknown:runner.unknown,note:'Observed tokens only; no session IDs, logs, prompts, or authorization data.'};
+ }
  boundedJson(summary);return summary;
 }
 export function taskBrief(directory,taskId){

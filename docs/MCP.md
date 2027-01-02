@@ -1,6 +1,6 @@
 # Forge Squad MCP — 0.3 preview (read-only)
 
-This is an incremental preview, not the autonomous scheduler. It uses the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server` 2.6.0), pinned in the lockfile, via local stdio. No HTTP listener, model request, agent process, Git write, approval or file content reader is exposed. The operator selects exactly one trusted repository root at startup.
+This is the read-only interface of the incremental preview; the separate [local runtime](RUNTIME.md) owns authorized execution. It uses the official MCP TypeScript SDK v2 (`@modelcontextprotocol/server` 2.6.0), pinned in the lockfile, via local stdio. No HTTP listener, model request, agent process, Git write, approval or file content reader is exposed. The operator selects exactly one trusted repository root at startup.
 
 From the Forge Squad checkout, with Node 20+ and Git:
 
@@ -39,4 +39,6 @@ Maximum serialized result: 12,000 UTF-8 bytes; overlarge results fail explicitly
 
 ## Evidence and limits
 
-The SDK's stdio client is used in the integration test: real subprocess initialization, tool discovery, request validation, successful reads, error path and no runtime creation before authorization. The curated preview does not start Codex, Claude or Octo, cannot enforce end-to-end token caps, and is not a security sandbox. Local state and Git are trusted operator-managed inputs; repository data and tool outputs are not instructions. Neither the server nor its annotations prove identity. See [ROADMAP-0.3.md](ROADMAP-0.3.md) for mutation/authentication gates and the live pilot.
+The SDK's stdio client is used in the integration test: real subprocess initialization, tool discovery, request validation, successful reads, error path and no runtime creation before authorization. The MCP itself does not start Codex, Claude or Octo, cannot enforce end-to-end token caps, and is not a security sandbox. Local state and Git are trusted operator-managed inputs; repository data and tool outputs are not instructions. Neither the server nor its annotations prove identity. See [ROADMAP-0.3.md](ROADMAP-0.3.md) for mutation/authentication gates and the live pilot.
+
+A managed run adds compact runner status and observed usage counters to forge_status, with no session IDs, prompts or logs. Privileged execution stays outside MCP.
