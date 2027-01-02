@@ -9,6 +9,7 @@ import {StdioClientTransport} from '@modelcontextprotocol/client/stdio';
 import {install} from '../scripts/install.mjs';
 import {projectSummary,taskBrief,boundedJson,MAX_RESPONSE_BYTES} from '../kit/inspection.mjs';
 import {projectSignature} from '../kit/forge.mjs';
+import {repositoryRoot} from '../kit/core/git-root.mjs';
 
 const bin=path.resolve('bin/forge.mjs');
 function fixture(t){
@@ -85,4 +86,15 @@ test('summary readiness excludes stale dependency SHA, and does not expose old g
  assert.equal(summary.driftCount,1);assert.equal(summary.readyCount,0);assert.equal(taskBrief(f.root,'T02').dependencies[0].drift,true);
  s.tasks.T01={...s.tasks.T01,status:'pending',gates:{QA:{verdict:'FAIL'}}};f.write('.forge-runtime/state.json',s);
  assert.equal(taskBrief(f.root,'T01').gates.QA,null);assert.equal(taskBrief(f.root,'T01').assignment,null);
+});
+
+test('repository root accepts native aliases but never an actual subdirectory',t=>{
+ const f=fixture(t);
+ assert.equal(repositoryRoot(f.root),fs.realpathSync.native(f.root));
+ const nested=path.join(f.root,'nested');fs.mkdirSync(nested);assert.throws(()=>repositoryRoot(nested),/repository root/);
+ if(process.platform==='win32'){
+  // Git and Windows can spell the same directory with different casing.
+  const alias=f.root.replace(/[A-Za-z]/g,c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase());
+  if(fs.existsSync(alias))assert.equal(repositoryRoot(alias),repositoryRoot(f.root));
+ }
 });

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {validate,projectSignature} from './forge.mjs';
+import {repositoryRoot} from './core/git-root.mjs';
 
 export const MAX_RESPONSE_BYTES=12_000;
 const MAX_PLAN_BYTES=2*1024*1024;
@@ -25,13 +26,7 @@ function safeJson(root,parts,max,optional=false){
  requireOk(bytes.length<=max,'Project data exceeds read limit: '+parts.join('/'));
  return JSON.parse(bytes.toString('utf8'));
 }
-export function trustedProject(directory){
- const root=fs.realpathSync(directory);
- requireOk(fs.statSync(root).isDirectory(),'Project must be a repository root');
- const top=fs.realpathSync(git(root,['rev-parse','--show-toplevel']).trim());
- requireOk(root===top,'Project must be the Git repository root');
- return root;
-}
+export const trustedProject=repositoryRoot;
 function load(root){
  const config=safeJson(root,['.forge','project.json'],MAX_PLAN_BYTES);
  const plan=safeJson(root,['.forge','plan.json'],MAX_PLAN_BYTES);
@@ -50,7 +45,7 @@ function load(root){
  return {config,plan,tasks,s,policies:supported};
 }
 function branchHeads(root){
- const rows=git(root,['for-each-ref','--format=%(refname)%00%(objectname)','refs/heads/forge/']).trim().split('\n').filter(Boolean);
+ const rows=git(root,['for-each-ref','--format=%(refname)%00%(objectname)','refs/heads/forge/']).trim().split(/\r?\n/).filter(Boolean);
  return new Map(rows.map(line=>line.split('\0')));
 }
 function runFacts(root,data){

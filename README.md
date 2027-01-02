@@ -9,7 +9,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-CE9A63.svg?style=flat-square)](LICENSE)
 [![Version](https://img.shields.io/badge/version-0.3.0--preview.1-CE9A63.svg?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-64748B.svg?style=flat-square)](package.json)
-[![Local tests](https://img.shields.io/badge/local%20tests-14%2F14-22734D.svg?style=flat-square)](VALIDATION.md)
+[![Local tests](https://img.shields.io/badge/local%20tests-15%2F15-22734D.svg?style=flat-square)](VALIDATION.md)
 
 [Quick start](#quick-start) · [Architecture](#how-it-works) · [Commands](#commands) · [Português](docs/README.pt-BR.md)
 
