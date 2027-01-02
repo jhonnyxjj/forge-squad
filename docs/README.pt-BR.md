@@ -50,3 +50,6 @@ Sem runner de agentes/API, integração automática, dashboard ou autenticação
 
 ## Prévia 0.3
 Servidor MCP local e somente leitura, status compacto, brief por tarefa e skills de engenharia. Veja [configuração MCP](MCP.md) e o [plano de evolução](ROADMAP-0.3.md). Ainda não inicia agentes, não autoriza mutações e não mede economia real de tokens.
+
+### macOS Intel e Apple Silicon
+Veja [Forge Squad no macOS](MACOS.md) para preparação do MacBook, instalação de Node nativo e validação da CLI/MCP. A matriz CI verifica as duas arquiteturas.

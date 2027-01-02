@@ -205,3 +205,6 @@ Inspired by the [AI Squad](https://github.com/lucasmarujo/ai-squad) workflow by 
 **Build with intent. Ship with evidence.**
 
 </div>
+
+### macOS Intel and Apple Silicon
+See the [macOS setup guide](docs/MACOS.md) for native Node/Git and Intel/Apple Silicon validation (Portuguese). Docker and live engines are separate opt-in integrations.
