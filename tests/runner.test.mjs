@@ -118,3 +118,27 @@ test('unknown usage or duplicate session IDs stop further dispatch; a changed ca
   }finally{f.clean();}
  }
 });
+
+test('operator-authorized setup runs in each fresh worktree and evidence-only task is explicit',async()=>{
+ const f=fixture();try{
+  f.manifest.taskIds=['A'];delete f.manifest.checks.B;delete f.manifest.checks.C;
+  f.manifest.allowNoChange=['A'];
+  f.manifest.prepare=[[process.execPath,'-e',"require('node:fs').mkdirSync('node_modules',{recursive:true});require('node:fs').writeFileSync('node_modules/prepared','ok')"]];
+  // The fixture's setup creates only ignored dependencies. No hidden changes.
+  fs.appendFileSync(path.join(f.root,'.gitignore'),'node_modules/\n');
+  f.git('add','.gitignore');f.git('commit','-m','ignore deps');f.manifest.baseSha=f.git('rev-parse','HEAD');
+  f.manifest.checks.A[0].argv=[process.execPath,'-e',"if(require('node:fs').readFileSync('node_modules/prepared','utf8')!=='ok')process.exit(1)"];
+  f.driver.execute=async r=>{if(r.role!=='REVIEW')assert.equal(fs.readFileSync(path.join(r.cwd,'node_modules','prepared'),'utf8'),'ok');return {sessionId:r.dispatchId,verdict:'PASS',inputTokens:1,outputTokens:1}};
+  const result=await run(f.root,f.manifest,{authorized:true,driver:f.driver});
+  assert.equal(result.status,'complete');
+  assert.equal(result.tasks.A.sha,f.manifest.baseSha);
+ }finally{f.clean();}
+});
+test('setup modifying the candidate or failing blocks before provider dispatch',async()=>{
+ const f=fixture();try{
+  f.manifest.taskIds=['A'];delete f.manifest.checks.B;delete f.manifest.checks.C;
+  f.manifest.prepare=[[process.execPath,'-e',"require('node:fs').writeFileSync('src/a.txt','tampered')"]];
+  const r=await run(f.root,f.manifest,{authorized:true,driver:f.driver});
+  assert.equal(r.status,'blocked');assert.equal(f.calls.length,0);assert.equal(f.git('show',r.integrationBranch+':src/a.txt'),'base');
+ }finally{f.clean();}
+});

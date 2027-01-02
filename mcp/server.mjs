@@ -12,7 +12,7 @@ export function startMcp(directory){
   catch{return {isError:true,content:[{type:'text',text:'Inspection blocked: invalid/missing project data, stale state, unknown task or response budget exceeded. Check local Forge configuration and use a smaller page or task.'}]};}
  };
  return serveStdio(()=>{
-  const server=new McpServer({name:'forge-squad',version:'0.3.0-preview.2'});
+  const server=new McpServer({name:'forge-squad',version:'0.3.0-preview.3'});
   server.registerTool('forge_status',{
    description:'Compact paginated task status, readiness, WIP and drift for the selected Forge project. No history or writes.',
    inputSchema:z.object({offset:z.number().int().min(0).default(0),limit:z.number().int().min(1).max(25).default(15)}).strict(),

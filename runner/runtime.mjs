@@ -40,16 +40,19 @@ function configAt(root){
 }
 function validateManifest(m,data,driver){
  const {config,policies,tasks}=data;
+ const validArgv=argv=>Array.isArray(argv)&&argv.length>0&&argv.length<=32&&argv.every(a=>typeof a==='string'&&a.length>0&&a.length<=4096&&!a.includes('\0'));
  ok(m&&m.version===1&&sha(m.baseSha)&&m.driver===driver.id,'invalid manifest or driver');
- ok(Object.keys(m).every(k=>['version','baseSha','taskIds','maxWorkers','maxCalls','maxTokens','maxMinutes','driver','checks'].includes(k)),'unknown manifest field');
+ ok(Object.keys(m).every(k=>['version','baseSha','taskIds','maxWorkers','maxCalls','maxTokens','maxMinutes','driver','checks','prepare','allowNoChange'].includes(k)),'unknown manifest field');
  ok(Array.isArray(m.taskIds)&&m.taskIds.length>0&&new Set(m.taskIds).size===m.taskIds.length,'task scope required');
  ok(integer(m.maxWorkers,1,policies.profiles[config.profile].maxInFlight)&&integer(m.maxCalls,1,10000)&&integer(m.maxTokens,1,100000000)&&integer(m.maxMinutes,1,config.maxElapsedMinutes),'invalid budget');
  ok(m.checks&&typeof m.checks==='object'&&!Array.isArray(m.checks)&&Object.keys(m.checks).length===m.taskIds.length,'checks per task required');
+ ok(m.prepare===undefined||(Array.isArray(m.prepare)&&m.prepare.length<=8&&m.prepare.every(validArgv)),'invalid authorized preparation commands');
+ ok(m.allowNoChange===undefined||(Array.isArray(m.allowNoChange)&&new Set(m.allowNoChange).size===m.allowNoChange.length&&m.allowNoChange.every(id=>m.taskIds.includes(id))),'invalid evidence-only scope');
  for(const id of m.taskIds){
   const t=tasks.get(id);ok(t&&t.dependsOn.every(d=>m.taskIds.includes(d)),'scope excludes dependency or unknown task');
   const checks=m.checks[id];ok(Array.isArray(checks)&&checks.length===t.acceptance.length,'every acceptance criterion needs an authorized check');
   ok(new Set(checks.map(c=>c.criterion)).size===checks.length&&t.acceptance.every(c=>checks.some(x=>x.criterion===c)),'check criteria mismatch');
-  for(const c of checks)ok(Array.isArray(c.argv)&&c.argv.length>0&&c.argv.length<=32&&c.argv.every(a=>typeof a==='string'&&a.length>0&&a.length<=4096&&!a.includes('\0')),'check requires executable and argv; no shell concatenation');
+  for(const c of checks)ok(validArgv(c.argv),'check requires executable and argv; no shell concatenation');
  }
 }
 function runDir(root){
@@ -123,8 +126,9 @@ export async function run(directory,manifest,{authorized=false,resume=false,driv
    if(['complete','blocked'].includes(j.status))return compact(j);
    // Only a fully completed batch can be resumed automatically. In-flight
    // intents might have started a real paid session; never replay them.
-   if(j.status!=='paused'||Object.values(j.tasks).some(t=>!['pending','done'].includes(t.stage)))return block('interrupted dispatch or integration; reconcile sessions and Git manually; no automatic retry');
-   ok(state().signature===data.signature,'state signature mismatch');
+   if(!['paused','running'].includes(j.status)||Object.values(j.tasks).some(t=>!['pending','done'].includes(t.stage)))return block('interrupted dispatch or integration; reconcile sessions and Git manually; no automatic retry');
+   const persisted=state();ok(persisted.signature===data.signature,'state signature mismatch');
+   ok(Object.entries(j.tasks).every(([id,t])=>t.stage==='done'?persisted.tasks[id]?.status==='done'&&persisted.tasks[id].sha===t.sha:persisted.tasks[id]?.status==='pending'),'checkpoint and task state disagree');
    ok(branchHead(root,j.integrationBranch)===j.integrationSha,'integration ref drift');
    j.status='running';persist();
   }else{
@@ -163,6 +167,13 @@ export async function run(directory,manifest,{authorized=false,resume=false,driv
     return result;
    }catch(e){entry.status=entry.status==='returned'?'returned':'uncertain';persist();throw e;}
   };
+  const prepare=async(cwd,expectedSha)=>{
+   for(const argv of manifest.prepare??[]){
+    ok(!signal?.aborted&&!stop&&within(),'preparation stopped');
+    ok(await command(argv,cwd,Math.min(300_000,Math.max(1,manifest.maxMinutes*60_000-(Date.now()-Date.parse(j.startedAt))))),'authorized worktree preparation failed');
+    ok(actualHead(cwd)===expectedSha&&git(cwd,'status','--porcelain')==='','preparation modified tracked/unignored files or HEAD');
+   }
+  };
   const snapshot=()=>{ok(actualHead(integration)===j.integrationSha&&branchHead(root,j.integrationBranch)===j.integrationSha,'integration HEAD drift');ok(git(integration,'status','--porcelain')==='','integration worktree not clean');return j.integrationSha;};
   async function taskFlow(id,index,baseSha){
    const task=data.tasks.get(id),record=j.tasks[id],worker='dev-'+index,qa='qa-'+index,review='review-'+index;
@@ -173,12 +184,14 @@ export async function run(directory,manifest,{authorized=false,resume=false,driv
     record.stage='preparing';record.branch=branch;record.baseSha=baseSha;persist();
     git(root,'worktree','add','-b',branch,devPath,baseSha);
     transition('claim',{task:id,actor:data.config.coordinator,worker,branch,baseSha});
+    await prepare(devPath,baseSha);
     await dispatch(task,record,'DEV',devPath,ctx);
     ok(!signal?.aborted,'operator cancelled');
     ok(git(devPath,'symbolic-ref','--short','HEAD')===branch&&actualHead(devPath)===baseSha,'developer changed branch or committed unexpectedly');
     git(devPath,'add','-A');git(devPath,'diff','--cached','--check');
-    ok(git(devPath,'diff','--cached','--name-only')!=='','developer produced no tracked change');
-    git(devPath,'commit','-m','Forge '+id+' implementation');
+    const changed=git(devPath,'diff','--cached','--name-only')!=='';
+    ok(changed||(manifest.allowNoChange??[]).includes(id),'developer produced no tracked change');
+    if(changed)git(devPath,'commit','-m','Forge '+id+' implementation');
     const candidate=actualHead(devPath);ok(branchHead(root,branch)===candidate,'candidate branch drift');
     validateDiff(data.config,task.owner,pathsChanged(root,baseSha,candidate));assertRegularDiff(root,baseSha,candidate);
     ok(git(devPath,'status','--porcelain')==='','developer worktree not clean');
@@ -187,6 +200,7 @@ export async function run(directory,manifest,{authorized=false,resume=false,driv
     const qaPath=path.join(work,'task-'+index+'-qa'),reviewPath=path.join(work,'task-'+index+'-review');
     git(root,'worktree','add','--detach',qaPath,candidate);
     record.stage='qa-checks';persist();
+    await prepare(qaPath,candidate);
     const checks=[];
     for(const c of manifest.checks[id]){
      ok(!stop&&within(),'time budget exhausted');
@@ -226,6 +240,7 @@ export async function run(directory,manifest,{authorized=false,resume=false,driv
     j.status='integrating';persist();
     const finalPath=path.join(work,'final-qa');
     git(root,'worktree','add','--detach',finalPath,j.integrationSha);
+    await prepare(finalPath,j.integrationSha);
     for(const id of manifest.taskIds)for(const c of manifest.checks[id]){
      if(!within()||!await command(c.argv,finalPath,Math.min(120_000,Math.max(1,manifest.maxMinutes*60_000-(Date.now()-Date.parse(j.startedAt))))))return block('final integration check failed or timed out');
     }

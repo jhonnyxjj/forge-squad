@@ -15,3 +15,5 @@ Follow-up: initial macOS CI exposed a silent direct-entrypoint no-op when Node r
 
 # Runtime preview (2027-01-02)
 Local 23/23 tests, including real temporary Git repos, parallel independent DEV, detached QA/review, actual authorized command exit checks and final integration gates; paused batch resume, incorrect manifest refusal, no manual managed state mutation, out-of-owner edits, duplicate provider ID, unknown usage and ambiguous dispatch fail closed. Codex JSONL simulated through real child subprocess and argv checks (no live model calls). MCP compact runner projection, unchanged byte benchmark. No live Octo/Codex/Claude, physical Mac, Docker, Slack/WhatsApp production, provider token/cost measurement or guarantee of security/quality.
+
+Follow-up preview.3: optional explicitly authorized preparation argv per DEV/QA/final worktree, tracked/unignored change and HEAD guards; optional scoped evidence-only tasks with no code diff still require independent gates. Safe checkpoint recovery also checks matching task state. Local full suite 25/25; no real provider calls.

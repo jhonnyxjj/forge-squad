@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {install,adapters,profiles} from '../scripts/install.mjs';
-const help=`ForgeSquad v0.3.0-preview.2
+const help=`ForgeSquad v0.3.0-preview.3
 forge init [project-path] [--adapter codex|octo|orca|generic|claude] [--profile fast|feature|sprint] [--dry-run]
 forge prompt [--adapter <name>]
 forge adapters
@@ -26,7 +26,7 @@ function parse(args,allowed,allowDirectory=false){
 try{
  const [cmd='help',...args]=process.argv.slice(2);
  if(['help','--help','-h'].includes(cmd))console.log(help);
- else if(cmd==='--version')console.log('0.3.0-preview.2');
+ else if(cmd==='--version')console.log('0.3.0-preview.3');
  else if(cmd==='adapters'){if(args.length)throw Error('Unexpected arguments');console.log(JSON.stringify({adapters,profiles},null,2));}
  else if(cmd==='init'){
   const o=parse(args,['--adapter','--profile','--dry-run'],true);
