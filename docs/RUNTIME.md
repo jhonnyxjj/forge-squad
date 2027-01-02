@@ -47,3 +47,24 @@ Orçamento: maxCalls limita novos despachos; maxMinutes limita a duração e tim
 
 ## Depois do run
 Inspecione forge/<run>/integration e evidências. Faça merge/PR somente com revisão humana. Nunca auto-merge em main, push, deploy, produção ou expansão de permissões. O MCP forge_status mostra estado resumido e contadores de execução, sem transcript, IDs de sessão nem manifestos. Estado local e Git são inputs confiáveis administrados pelo operador; não são ACL multiusuário.
+
+
+## Prontidão para uso cotidiano — não é deploy de produção (2027-01-02)
+
+O Forge Squad é uma ferramenta local de engenharia. Pode ser incorporado à branch principal como prévia testada, sem virar serviço hospedado, componente do aplicativo, container obrigatório ou dependência do runtime de produção. O aceite do PR não equivale a homologar provedores reais. A autorização do operador para um merge de revisão do repositório não autoriza o runner a fazer merge remoto, deploy ou iniciar chamadas pagas.
+
+Baseline de código: `5a5632c749895fbefb7dff1dcdc059c8869c1251` (0.3.0-preview.3); merge do PR #1: `7d41ca0d5e1992eddf013d0152151478b24cec9a`. Evidência [CI](https://github.com/jhonnyxjj/forge-squad/actions/runs/53320215336): 25 testes por ambiente, 8/8 jobs (Windows/Linux/macOS Intel e ARM, Node 22/24). Testes de provider são simulados; [piloto DevPilot](https://github.com/jhonnyxjj/whatsApp-assistant/pull/3) também. O aceite operacional abaixo é adicional e está pendente.
+
+| Gate | Verificação | Evidência mínima | Estado inicial |
+|---|---|---|---|
+| F0 | Instalação e ambiente local em PC Windows e MacBook real (identificar CPU/OS), Git, Node compatível e checkout limpo | versões, SHA, npm test, doctor e npm run bench:context; nenhuma credencial em logs | Pendente no hardware do operador |
+| F1 | Codex CLI real em repo descartável, sessão DEV/QA/REVIEW distintas, whitelists de comandos e ownership, gates no SHA candidato e aprovação explícita | IDs de sessão sanitizados e distintos, comandos/exit codes, hashes, diff e uso observado; QA/REVIEW sem gravação | Pendente |
+| F2 | Falhas reais/controladas: interrupção, timeout, orçamento esgotado, dispatch incerto, drift, sessão duplicada, comandos de preparação fora de escopo; retomada só de checkpoint conhecido | nenhum dispatch duplicado ou pago após bloqueio; preservação de journal/worktrees; comandos negativos e prova de retomada | Pendente |
+| F3 | Isolamento e capacidade: começar com uma tarefa; depois duas independentes, nenhuma sobreposição de ownership; teste de dados sintéticos distintos por tarefa/papel; tentativa de acesso indevido tratada como falha | evidência negativa de vazamento, estado consistente, CPU/RAM/tempo e SHA; não presumir sandbox como fronteira absoluta | Pendente |
+| F4 | Compatibilidade de provedores desejados separadamente: Codex live primeiro; Octo e Claude apenas após driver/contratos, sandbox e telemetria validados | teste real autorizado por provedor, uso/IDs/retomada; provedor não disponível = BLOCKED; nenhum fallback silencioso | Pendente |
+| F5 | Custo e eficiência: comparar mesma tarefa/critério em sessão direta vs Forge Session First, com mesmo modelo e configuração, repetições e cache registrado | input/output/cache, chamadas, duração, custo observado quando disponível, qualidade/testes e variabilidade; sem extrapolar benchmark de bytes | Pendente |
+| F6 | Piloto real de desenvolvimento no WhatsApp Assistant, em branch e worktrees descartáveis, tarefa pequena a partir de baseline auditada | todos os checks do piloto, gate integrado, review humano, branch origem intacta; nenhum acesso WhatsApp ou ambiente de produção | Pendente |
+
+Antes de F1/F4/F5/F6, o operador precisa aprovar escopo, modelo/provedor, limite de chamadas, tempo e tokens, eventual custo, comandos e isolamento. Começar com maxWorkers=1, manifesto com escopo exato e `--step`; reavaliar recursos antes de autorizar paralelismo. O orçamento de tokens observado entre despachos não é um teto de cobrança. Não copiar .env/credenciais para worktrees, não usar dados reais no piloto. Se qualquer gate falhar, registrar FAIL ou BLOCKED, preservar evidência/checkpoint e corrigir em branch dedicada antes de repetir; nunca descartar estado ou repetir chamadas ambíguas.
+
+Registrar por execução: data/hora, host e versões, SHA, IDs de tarefas, manifesto sanitizado, resultado PASS/FAIL/BLOCKED, comandos e códigos de saída, contagem de sessões/chamadas, uso/custo medido ou indisponível, hashes antes/depois, riscos e próximos passos. Só declarar o Forge pronto para o uso cotidiano no escopo/provedores efetivamente aprovados; nenhum requisito de implantar o Forge em produção.
