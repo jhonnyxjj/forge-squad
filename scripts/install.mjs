@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isMain} from '../kit/core/entrypoint.mjs';
 import {execFileSync} from 'node:child_process';
+import {repositoryRoot} from '../kit/core/git-root.mjs';
 const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 export const adapters=['codex','octo','orca','generic','claude'];
 export const profiles=['fast','feature','sprint'];
@@ -9,9 +11,8 @@ const exists=p=>{try{fs.lstatSync(p);return true;}catch(e){if(e.code==='ENOENT')
 export function install({directory='.',adapter='generic',profile='fast',dryRun=false}={}){
  if(!adapters.includes(adapter))throw Error('Unknown adapter: '+adapter);
  if(!profiles.includes(profile))throw Error('Unknown profile: '+profile);
- const root=fs.realpathSync(path.resolve(directory)), target=path.join(root,'.forge');
+ const root=repositoryRoot(directory), target=path.join(root,'.forge');
  const git=(...args)=>execFileSync('git',['-C',root,...args],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
- if(fs.realpathSync(git('rev-parse','--show-toplevel'))!==root)throw Error('target must be repository root');
  const baseSha=git('rev-parse','--verify','HEAD^{commit}');
  if(exists(target))throw Error('.forge already exists; no overwrite');
  if(exists(path.join(root,'.forge-runtime')))throw Error('existing runtime; inspect and preserve before installation');
@@ -48,7 +49,7 @@ export function install({directory='.',adapter='generic',profile='fast',dryRun=f
   throw e;
  }finally{fs.rmSync(stage,{recursive:true,force:true});}
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isMain(import.meta.url)){
  try{const r=install({directory:process.argv[2]??'.'});console.log(JSON.stringify(r,null,2));console.log('Installed; review AGENTS.md, project.json and plan.json. No execution started.');}
  catch(e){console.error(e.message);process.exitCode=1;}
 }

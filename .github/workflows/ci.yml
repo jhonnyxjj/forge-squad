@@ -1,0 +1,51 @@
+name: Forge checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15-intel, macos-15]
+        node: [22, 24]
+        include:
+          - os: ubuntu-latest
+            arch: x64
+            platform: linux
+          - os: windows-latest
+            arch: x64
+            platform: win32
+          - os: macos-15-intel
+            arch: x64
+            platform: darwin
+          - os: macos-15
+            arch: arm64
+            platform: darwin
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          architecture: ${{ matrix.arch }}
+          cache: npm
+      - name: Verify native platform and architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          EXPECTED_PLATFORM: ${{ matrix.platform }}
+        run: node -e "console.log(JSON.stringify({platform:process.platform,arch:process.arch,node:process.version})); if(process.arch !== process.env.EXPECTED_ARCH || process.platform !== process.env.EXPECTED_PLATFORM) throw Error('Wrong runtime architecture')"
+      - name: Report macOS version and CPU
+        if: runner.os == 'macOS'
+        run: |
+          sw_vers
+          uname -m
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run bench:context

@@ -7,9 +7,9 @@
 **Structured AI-native engineering. From a requirement to a verified delivery.**
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-CE9A63.svg?style=flat-square)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-CE9A63.svg?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-0.3.0--preview.3-CE9A63.svg?style=flat-square)](package.json)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-64748B.svg?style=flat-square)](package.json)
-[![Local tests](https://img.shields.io/badge/local%20tests-9%2F9-22734D.svg?style=flat-square)](VALIDATION.md)
+[![Local tests](https://img.shields.io/badge/local%20tests-25%2F25-22734D.svg?style=flat-square)](VALIDATION.md)
 
 [Quick start](#quick-start) · [Architecture](#how-it-works) · [Commands](#commands) · [Português](docs/README.pt-BR.md)
 
@@ -20,6 +20,10 @@
 ForgeSquad is a local-first toolkit for developers who use AI coding assistants. Instead of asking one agent to implement, test and approve its own work, define a plan, delegate isolated tasks, require independent evidence and track the exact Git commits that were validated.
 
 It is built around Git, Node.js and auditable rules — without a required database, cloud service or API key for the toolkit itself.
+
+## 0.3 preview — staged MCP foundation
+
+This branch adds an **official SDK, read-only MCP server**, compact paginated status and scoped briefs, focused engineering/context skills and CI. The MCP does not launch agents or authorize writes. The optional local runtime adds explicitly authorized sessions, isolated worktrees and independent gates; see [runtime setup and limitations](docs/RUNTIME.md). No live model or token savings claim. See [MCP setup](docs/MCP.md), [research and milestone plan](docs/ROADMAP-0.3.md), and `npm run bench:context` for a synthetic byte-size comparison. Keep existing project-local installs and state; do not overwrite to upgrade.
 
 ## Why ForgeSquad?
 
@@ -141,6 +145,8 @@ Adapters are **operational guidance**, not autonomous execution drivers. ForgeSq
 | `forge-squad validate` | Validate the task DAG and configuration |
 | `forge-squad start --authorized` | Initialize a run after explicit human approval |
 | `forge-squad status` | Inspect eligible tasks, gates and drift |
+| `forge-squad summary [offset]` / `brief <id>` | Compact, read-only context |
+| `forge-squad mcp <project-path>` | Local read-only MCP over stdio |
 | `forge-squad resume` | Recover the recorded run |
 | `forge-squad claim / handoff / gate / finish` | Record task transitions with JSON evidence |
 | `forge-squad block / retry` | Handle blockers and controlled recovery |
@@ -199,3 +205,6 @@ Inspired by the [AI Squad](https://github.com/lucasmarujo/ai-squad) workflow by 
 **Build with intent. Ship with evidence.**
 
 </div>
+
+### macOS Intel and Apple Silicon
+See the [macOS setup guide](docs/MACOS.md) for native Node/Git and Intel/Apple Silicon validation (Portuguese). Docker and live engines are separate opt-in integrations.

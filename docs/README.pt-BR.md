@@ -47,3 +47,12 @@ node .forge/forge.mjs finish .forge-runtime/finish.json
 Ownership usa paths exatos ou prefixos dir/**, deny opcional. Valida diff de commit, incluindo origem/destino de rename; não impede uma edição no filesystem. Bases devem incluir os SHAs aprovados das dependências; monte branch de integração local com merge commits autorizados, sem auto-merge. QA/review em worktrees independentes no SHA. Estado com lock local + gravação por rename; em crash, verifique processo/lock e Git antes de remover lock residual manualmente. Se plano mudar, arquive state e evidências e inicie outro run após autorização (não sobrescreva histórico). 
 ## Limites v0.2
 Sem runner de agentes/API, integração automática, dashboard ou autenticação de identidade. CLI valida estrutura, precedência, WIP, ownership e formato das evidências, não a veracidade dos testes. O agente operador aplica ambiente, locks de recursos, orçamento e permissões. O teto de agentes não é imposto sobre processos. Sem acesso a produção/segredos. Testes locais do toolkit: npm test (sem dependências).
+
+## Prévia 0.3
+Servidor MCP local e somente leitura, status compacto, brief por tarefa e skills de engenharia. Veja [configuração MCP](MCP.md) e o [plano de evolução](ROADMAP-0.3.md). Ainda não inicia agentes, não autoriza mutações e não mede economia real de tokens.
+
+### macOS Intel e Apple Silicon
+Veja [Forge Squad no macOS](MACOS.md) para preparação do MacBook, instalação de Node nativo e validação da CLI/MCP. A matriz CI verifica as duas arquiteturas.
+
+## Runtime Session First
+Consulte [RUNTIME.md](RUNTIME.md): execução local autorizada, sessões isoladas, estado JSON, worktrees e gates independentes. MCP somente leitura; piloto live e Octo ainda não validados.

@@ -53,6 +53,7 @@ test('full flow, prerequisites, role independence, stale SHA and resume',()=>{
   h.call('gate',h.evidence('rev1',sha,'REVIEW'));
   h.call('finish',{task:'a',actor:'coordinator',integrationEvidence:'fixture'});
   assert.deepEqual(JSON.parse(h.call('resume').stdout).eligible,['b']);
+  h.call('claim',{task:'b',actor:'coordinator',worker:'dev2',branch:'forge/a',baseSha:sha},false);
   h.call('claim',{task:'b',actor:'coordinator',worker:'dev2',branch:'forge/b',baseSha:h.base},false);
   h.git('branch','forge/b2',sha);h.call('claim',{task:'b',actor:'coordinator',worker:'dev2',branch:'forge/b2',baseSha:sha});
  }finally{h.cleanup();}
@@ -66,6 +67,8 @@ test('rejection blocks finish and retains history on retry',()=>{
   h.call('init','--authorized');h.claim();const sha=h.commit();h.call('handoff',h.evidence('dev1',sha));h.call('gate',h.evidence('qa1',sha,'QA','FAIL'));
   h.call('finish',{task:'a',actor:'coordinator',integrationEvidence:'fixture'},false);
   h.call('retry',{task:'a',actor:'coordinator',reason:'fix'});const s=JSON.parse(h.call('status').stdout);assert.equal(s.tasks.a.status,'pending');assert.equal(s.events.find(e=>e.command==='gate').snapshot.gates.QA.verdict,'FAIL');
+  h.call('claim',{task:'a',actor:'coordinator',worker:'dev1',branch:'forge/a',baseSha:sha},false);
+  h.git('branch','forge/a-a2',h.base);h.call('claim',{task:'a',actor:'coordinator',worker:'dev1',branch:'forge/a-a2',baseSha:h.base});
  }finally{h.cleanup();}
 });
 test('installation preserves AGENTS and refuses overwrite',()=>{
