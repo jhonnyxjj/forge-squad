@@ -9,6 +9,7 @@ const die = m => { throw new Error(m); };
 const check = (v,m) => { if(!v) die(m); };
 const json = p => JSON.parse(fs.readFileSync(p,'utf8'));
 const digest = x => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+export const projectSignature = (config,plan,policies) => digest({config,plan,policies});
 const id = x => typeof x==='string' && /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(x);
 const str = x => typeof x==='string' && x.trim().length>0;
 const shaOk = x => typeof x==='string' && /^[a-f0-9]{40}$/.test(x);
@@ -22,7 +23,7 @@ const active = t => ['running','dev_ready','approved'].includes(t.status);
 export function validate(plan,config,policies){
  check(plan.version===1 && id(plan.id),'invalid plan id/version');
  check(id(config.project) && id(config.operator) && id(config.coordinator) && config.operator!==config.coordinator,'invalid project/operator');
- check(id(config.profile) && policies.profiles[config.profile],'invalid profile');
+ check(id(config.profile) && Object.hasOwn(policies.profiles,config.profile),'invalid profile');
  check(shaOk(config.baseSha),'baseSha must be full commit SHA');
  check(Number.isInteger(config.maxAttempts) && config.maxAttempts>0 && config.maxAttempts<=policies.maxAttempts,'invalid attempts');
  check(Number.isInteger(config.maxElapsedMinutes) && config.maxElapsedMinutes>0 && config.maxElapsedMinutes<=policies.maxElapsedMinutes,'invalid time budget');
@@ -86,7 +87,7 @@ export function main(argv,root=process.cwd()){
  const policies=json(path.join(path.dirname(fileURLToPath(import.meta.url)),'core/policies.json'));
  if(cmd==='help'){console.log('doctor | validate | init | status | resume | claim <input.json> | handoff <input.json> | gate <input.json> | finish <input.json> | block <input.json> | retry <input.json>');return;}
  const config=json(path.join(home,'project.json')),plan=json(path.join(home,'plan.json')),map=validate(plan,config,policies);
- const signature=digest({config,plan,policies});
+ const signature=projectSignature(config,plan,policies);
  if(cmd==='validate'||cmd==='doctor'){
   git(root,['cat-file','-e',config.baseSha+'^{commit}']);
   console.log(JSON.stringify({status:'PASS',project:config.project,tasks:map.size,profile:config.profile,baseSha:config.baseSha,note:'static plan + Git baseline; not a build or sandbox check'}));return;
@@ -104,7 +105,7 @@ export function main(argv,root=process.cwd()){
   fs.writeFileSync(path.join(lock,'owner.json'),JSON.stringify({pid:process.pid,at:now()}));
   let s;
   if(cmd==='init'){
-   check(arg==='--authorized','init requires explicit operator authorization: init --authorized');
+   check(arg==='--authorized'&&extra===undefined&&argv.length===2,'init requires explicit operator authorization: init --authorized');
    check(!fs.existsSync(file),'state already exists; use resume');
    git(root,['cat-file','-e',config.baseSha+'^{commit}']);
    s={version:1,signature,plan:plan.id,startedAt:now(),events:[],tasks:Object.fromEntries(plan.tasks.map(t=>[t.id,{status:'pending',attempts:0}]))};
@@ -127,7 +128,8 @@ export function main(argv,root=process.cwd()){
     git(root,['merge-base','--is-ancestor',config.baseSha,x.baseSha]);
     for(const dep of t.dependsOn){verifyHead(root,s.tasks[dep]);git(root,['merge-base','--is-ancestor',s.tasks[dep].sha,x.baseSha]);}
     check(typeof x.branch==='string'&&head(root,x.branch)===x.baseSha,'branch must exist at task base');
-    check(!Object.values(s.tasks).some(y=>active(y)&&y.branch===x.branch),'branch already claimed');
+    // Keep approved refs and prior attempts immutable; each new attempt needs a fresh branch.
+    check(!Object.values(s.tasks).some(y=>y.branch===x.branch)&&!s.events.some(e=>e.command==='claim'&&e.snapshot?.branch===x.branch),'branch already used; create a fresh branch');
     Object.assign(st,{status:'running',worker:x.worker,branch:x.branch,baseSha:x.baseSha,attempts:st.attempts+1,gates:{}});
     delete st.sha;delete st.blocker;delete st.dev;
    }else if(cmd==='handoff'){

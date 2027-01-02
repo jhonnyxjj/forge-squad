@@ -3,11 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {install,adapters,profiles} from '../scripts/install.mjs';
-const help=`ForgeSquad v0.2
+const help=`ForgeSquad v0.3.0-preview.1
 forge init [project-path] [--adapter codex|octo|orca|generic|claude] [--profile fast|feature|sprint] [--dry-run]
 forge prompt [--adapter <name>]
 forge adapters
 forge doctor | validate | status | resume
+forge summary [offset] | brief <task-id>
+forge mcp <project-path>  (read-only MCP over stdio)
 forge start --authorized
 forge claim|handoff|gate|finish|block|retry <input.json>
 Installation never starts agents. Manual installation: node scripts/install.mjs <path>.`;
@@ -21,7 +23,7 @@ function parse(args,allowed,allowDirectory=false){
 try{
  const [cmd='help',...args]=process.argv.slice(2);
  if(['help','--help','-h'].includes(cmd))console.log(help);
- else if(cmd==='--version')console.log('0.2.0');
+ else if(cmd==='--version')console.log('0.3.0-preview.1');
  else if(cmd==='adapters'){if(args.length)throw Error('Unexpected arguments');console.log(JSON.stringify({adapters,profiles},null,2));}
  else if(cmd==='init'){
   const o=parse(args,['--adapter','--profile','--dry-run'],true);
@@ -31,6 +33,15 @@ try{
   if(!fs.existsSync(entry))throw Error('Launcher not installed; run forge init or upgrade manually');
   const {prompt}=await import(pathToFileURL(entry).href);
   console.log(prompt(o['--adapter']));
+ }else if(cmd==='mcp'){
+  if(args.length!==1||args[0].startsWith('--'))throw Error('Usage: forge mcp <project-path>');
+  const {startMcp}=await import('../mcp/server.mjs');
+  startMcp(path.resolve(args[0]));
+ }else if(cmd==='summary'||cmd==='brief'){
+  const {projectSummary,taskBrief,boundedJson}=await import('../kit/inspection.mjs');
+  if(cmd==='summary'&&(args.length>1||(args.length===1&&!/^\d+$/.test(args[0]))))throw Error('Usage: forge summary [offset]');
+  if(cmd==='brief'&&args.length!==1)throw Error('Usage: forge brief <task-id>');
+  console.log(boundedJson(cmd==='summary'?projectSummary(process.cwd(),{offset:Number(args[0]??0)}):taskBrief(process.cwd(),args[0])));
  }else if(['doctor','validate','status','resume','start','claim','handoff','gate','finish','block','retry'].includes(cmd)){
   const expected=['doctor','validate','status','resume'].includes(cmd)?0:1;
   if(args.length!==expected)throw Error('Incorrect argument count');
