@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {isMain} from '../kit/core/entrypoint.mjs';
 import {execFileSync} from 'node:child_process';
 import {repositoryRoot} from '../kit/core/git-root.mjs';
 const source=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
@@ -48,7 +49,7 @@ export function install({directory='.',adapter='generic',profile='fast',dryRun=f
   throw e;
  }finally{fs.rmSync(stage,{recursive:true,force:true});}
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isMain(import.meta.url)){
  try{const r=install({directory:process.argv[2]??'.'});console.log(JSON.stringify(r,null,2));console.log('Installed; review AGENTS.md, project.json and plan.json. No execution started.');}
  catch(e){console.error(e.message);process.exitCode=1;}
 }

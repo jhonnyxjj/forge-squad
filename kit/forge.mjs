@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {isMain} from './core/entrypoint.mjs';
 
 const die = m => { throw new Error(m); };
 const check = (v,m) => { if(!v) die(m); };
@@ -165,6 +166,6 @@ export function main(argv,root=process.cwd()){
   console.log(JSON.stringify({status:'PASS',command:cmd,eligible:eligible(s)}));
  }finally{fs.rmSync(lock,{recursive:true,force:true});}
 }
-if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+if(isMain(import.meta.url)){
  try{main(process.argv.slice(2));}catch(e){console.error('BLOCKED: '+e.message);process.exitCode=1;}
 }
